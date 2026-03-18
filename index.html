@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Controle de Admissão</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --info: #0891b2;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0;
+      width: 240px; height: 100vh;
+      background: var(--primary-dark);
+      color: #fff;
+      display: flex; flex-direction: column;
+      z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 24px 20px 20px;
+      font-size: 1.1rem; font-weight: 700;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-logo svg { flex-shrink: 0; }
+    .sidebar-nav { padding: 16px 0; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 20px; cursor: pointer;
+      font-size: .9rem; border-radius: 0;
+      transition: background .15s;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.1); }
+    .nav-item.active { background: rgba(255,255,255,.18); font-weight: 600; }
+    .nav-item svg { opacity: .75; flex-shrink: 0; }
+    .nav-item.active svg { opacity: 1; }
+    .sidebar-footer {
+      padding: 16px 20px;
+      font-size: .78rem; opacity: .55;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+
+    /* ── Main layout ── */
+    .main { margin-left: 240px; }
+
+    /* ── Top bar ── */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-title { font-size: 1.05rem; font-weight: 700; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px;
+      font-size: .85rem; font-weight: 600; cursor: pointer;
+      border: none; transition: filter .15s;
+    }
+    .btn:hover { filter: brightness(.92); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline {
+      background: transparent; color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 9px; border-radius: 99px;
+      font-size: .72rem; font-weight: 700;
+    }
+    .badge-success { background: #dcfce7; color: var(--success); }
+    .badge-warning { background: #fef9c3; color: var(--warning); }
+    .badge-danger  { background: #fee2e2; color: var(--danger); }
+    .badge-info    { background: #cffafe; color: var(--info); }
+    .badge-neutral { background: #f1f5f9; color: var(--text-muted); }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: .85rem;
+    }
+
+    /* ── Content ── */
+    .content { padding: 28px; }
+    .section-title {
+      font-size: 1rem; font-weight: 700; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title span { color: var(--text-muted); font-weight: 400; font-size: .85rem; }
+
+    /* ── Stats cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 20px 22px;
+      display: flex; align-items: flex-start; gap: 14px;
+    }
+    .stat-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-icon.blue   { background: #dbeafe; color: var(--primary); }
+    .stat-icon.green  { background: #dcfce7; color: var(--success); }
+    .stat-icon.orange { background: #fed7aa; color: var(--warning); }
+    .stat-icon.red    { background: #fee2e2; color: var(--danger); }
+    .stat-icon.cyan   { background: #cffafe; color: var(--info); }
+    .stat-value { font-size: 1.75rem; font-weight: 800; line-height: 1; }
+    .stat-label { font-size: .78rem; color: var(--text-muted); margin-top: 4px; }
+    .stat-delta { font-size: .75rem; margin-top: 6px; }
+    .stat-delta.up   { color: var(--success); }
+    .stat-delta.down { color: var(--danger); }
+
+    /* ── Charts row ── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px; margin-bottom: 28px;
+    }
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 22px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .card-title { font-size: .9rem; font-weight: 700; }
+    .chart-wrap { position: relative; height: 230px; }
+
+    /* ── Donut legend ── */
+    .donut-legend { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .legend-item { display: flex; align-items: center; gap: 10px; font-size: .83rem; }
+    .legend-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .legend-val { margin-left: auto; font-weight: 700; }
+
+    /* ── Bed grid ── */
+    .bed-section { margin-bottom: 28px; }
+    .ward-tabs {
+      display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .ward-tab {
+      padding: 6px 16px; border-radius: 99px; font-size: .82rem;
+      cursor: pointer; font-weight: 600; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text-muted); transition: all .15s;
+    }
+    .ward-tab.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .bed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      gap: 8px;
+    }
+    .bed {
+      aspect-ratio: 1; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; cursor: pointer;
+      font-size: .7rem; font-weight: 700; gap: 4px;
+      border: 2px solid transparent; transition: transform .12s, box-shadow .12s;
+    }
+    .bed:hover { transform: scale(1.06); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+    .bed.free     { background: #dcfce7; border-color: #86efac; color: var(--success); }
+    .bed.occupied { background: #fee2e2; border-color: #fca5a5; color: var(--danger); }
+    .bed.reserved { background: #fef9c3; border-color: #fde047; color: var(--warning); }
+    .bed.maintenance { background: #f1f5f9; border-color: #cbd5e1; color: var(--text-muted); }
+    .bed svg { width: 22px; height: 22px; }
+    .bed-legend { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+    .bed-legend-item { display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--text-muted); }
+    .bed-legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+    /* ── Patient table ── */
+    .table-section { margin-bottom: 28px; }
+    .table-controls {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .search-wrap input {
+      width: 100%; padding: 8px 12px 8px 36px;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: .85rem; outline: none; transition: border .15s;
+    }
+    .search-wrap input:focus { border-color: var(--primary); }
+    .search-wrap svg {
+      position: absolute; left: 10px; top: 50%;
+      transform: translateY(-50%); color: var(--text-muted);
+    }
+    .select-filter {
+      padding: 8px 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: .85rem; outline: none;
+      background: var(--surface); cursor: pointer;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    thead th {
+      text-align: left; padding: 10px 14px;
+      font-size: .75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--text-muted);
+      border-bottom: 2px solid var(--border); white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 12px 14px; }
+    .patient-name { font-weight: 600; }
+    .patient-id { font-size: .75rem; color: var(--text-muted); }
+    .action-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); padding: 4px; border-radius: 6px;
+      transition: color .15s, background .15s;
+    }
+    .action-btn:hover { color: var(--primary); background: #dbeafe; }
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0 0; font-size: .82rem; color: var(--text-muted);
+      flex-wrap: wrap; gap: 8px;
+    }
+    .page-btns { display: flex; gap: 4px; }
+    .page-btn {
+      width: 32px; height: 32px; border-radius: 7px;
+      border: 1.5px solid var(--border); background: var(--surface);
+      cursor: pointer; font-size: .82rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .12s;
+    }
+    .page-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface); border-radius: 16px;
+      width: 100%; max-width: 520px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      transform: translateY(20px); transition: transform .2s;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 20px 24px 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-size: 1rem; font-weight: 700; }
+    .modal-close {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); font-size: 1.3rem; line-height: 1;
+    }
+    .modal-body { padding: 20px 24px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+    .form-group label { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 9px 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: .88rem; outline: none;
+      transition: border .15s; font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--primary);
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .modal-footer {
+      padding: 0 24px 20px;
+      display: flex; justify-content: flex-end; gap: 10px;
+    }
+
+    /* ── Toast ── */
+    .toast-container {
+      position: fixed; top: 20px; right: 20px; z-index: 300;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      background: var(--text); color: #fff;
+      padding: 12px 18px; border-radius: 10px;
+      font-size: .85rem; font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0,0,0,.2);
+      display: flex; align-items: center; gap: 10px;
+      animation: slideIn .25s ease;
+    }
+    .toast.success { background: var(--success); }
+    .toast.error   { background: var(--danger); }
+    @keyframes slideIn {
+      from { transform: translateX(60px); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .sidebar { width: 60px; }
+      .sidebar-logo span, .nav-item span, .sidebar-footer { display: none; }
+      .nav-item { justify-content: center; padding: 12px; }
+      .main { margin-left: 60px; }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .content { padding: 16px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    <span>HospitalSys</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </div>
+    <div class="nav-item">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Pacientes</span>
+    </div>
+    <div class="nav-item">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Agendamentos</span>
+    </div>
+    <div class="nav-item">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Relatórios</span>
+    </div>
+    <div class="nav-item">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      <span>Configurações</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">v1.0.0 · 2026</div>
+</nav>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-title">Controle de Admissão</div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nova Admissão
+      </button>
+      <div class="avatar">AD</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div>
+          <div class="stat-value" id="stat-total">147</div>
+          <div class="stat-label">Total Admitidos</div>
+          <div class="stat-delta up">▲ 12 esta semana</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </div>
+        <div>
+          <div class="stat-value" id="stat-alta">38</div>
+          <div class="stat-label">Altas Hoje</div>
+          <div class="stat-delta up">▲ 5 vs ontem</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <div class="stat-value" id="stat-espera">23</div>
+          <div class="stat-label">Em Espera</div>
+          <div class="stat-delta down">▼ 3 vs ontem</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div>
+          <div class="stat-value" id="stat-critico">9</div>
+          <div class="stat-label">Estado Crítico</div>
+          <div class="stat-delta down">▲ 2 vs ontem</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon cyan">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <div>
+          <div class="stat-value">78<span style="font-size:1rem">%</span></div>
+          <div class="stat-label">Ocupação Leitos</div>
+          <div class="stat-delta up">▲ 3% vs semana passada</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Admissões por Dia (últimos 7 dias)</div>
+          <select class="select-filter" style="font-size:.78rem;padding:5px 10px">
+            <option>Esta semana</option>
+            <option>Semana passada</option>
+            <option>Este mês</option>
+          </select>
+        </div>
+        <div class="chart-wrap"><canvas id="admChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Status dos Pacientes</div>
+        </div>
+        <div class="chart-wrap" style="height:190px"><canvas id="statusChart"></canvas></div>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+    </div>
+
+    <!-- Bed grid -->
+    <div class="bed-section card">
+      <div class="card-header">
+        <div class="card-title">Mapa de Leitos</div>
+        <span style="font-size:.8rem;color:var(--text-muted)">120 leitos · <strong id="bed-free-count" style="color:var(--success)">26 livres</strong></span>
+      </div>
+      <div class="ward-tabs" id="ward-tabs"></div>
+      <div class="bed-grid" id="bed-grid"></div>
+      <div class="bed-legend">
+        <div class="bed-legend-item"><div class="bed-legend-dot" style="background:#86efac"></div> Livre</div>
+        <div class="bed-legend-item"><div class="bed-legend-dot" style="background:#fca5a5"></div> Ocupado</div>
+        <div class="bed-legend-item"><div class="bed-legend-dot" style="background:#fde047"></div> Reservado</div>
+        <div class="bed-legend-item"><div class="bed-legend-dot" style="background:#cbd5e1"></div> Manutenção</div>
+      </div>
+    </div>
+
+    <!-- Patient table -->
+    <div class="table-section card" style="margin-top:16px">
+      <div class="card-header">
+        <div class="card-title">Admissões Recentes</div>
+        <button class="btn btn-outline" style="font-size:.78rem;padding:6px 12px">Exportar CSV</button>
+      </div>
+      <div class="table-controls">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" placeholder="Buscar paciente…" oninput="filterTable()">
+        </div>
+        <select class="select-filter" id="status-filter" onchange="filterTable()">
+          <option value="">Todos os status</option>
+          <option value="Internado">Internado</option>
+          <option value="Em espera">Em espera</option>
+          <option value="Alta">Alta</option>
+          <option value="Crítico">Crítico</option>
+        </select>
+        <select class="select-filter" id="ward-filter" onchange="filterTable()">
+          <option value="">Todas as alas</option>
+          <option value="UTI">UTI</option>
+          <option value="Clínica Geral">Clínica Geral</option>
+          <option value="Pediatria">Pediatria</option>
+          <option value="Cardiologia">Cardiologia</option>
+          <option value="Ortopedia">Ortopedia</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Paciente</th>
+              <th>Ala</th>
+              <th>Leito</th>
+              <th>Admissão</th>
+              <th>Dias</th>
+              <th>Médico</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="patient-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="pagination-info"></span>
+        <div class="page-btns" id="page-btns"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── Modal: Nova Admissão ── -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nova Admissão</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome completo *</label>
+          <input type="text" id="f-name" placeholder="Nome do paciente">
+        </div>
+        <div class="form-group">
+          <label>CPF</label>
+          <input type="text" id="f-cpf" placeholder="000.000.000-00">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Data de nascimento</label>
+          <input type="date" id="f-dob">
+        </div>
+        <div class="form-group">
+          <label>Sexo</label>
+          <select id="f-gender">
+            <option value="">Selecione…</option>
+            <option>Masculino</option>
+            <option>Feminino</option>
+            <option>Outro</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ala *</label>
+          <select id="f-ward">
+            <option value="">Selecione…</option>
+            <option>UTI</option>
+            <option>Clínica Geral</option>
+            <option>Pediatria</option>
+            <option>Cardiologia</option>
+            <option>Ortopedia</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Leito</label>
+          <input type="text" id="f-bed" placeholder="Ex: A-12">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Médico responsável</label>
+          <input type="text" id="f-doctor" placeholder="Dr(a). Nome">
+        </div>
+        <div class="form-group">
+          <label>Prioridade</label>
+          <select id="f-priority">
+            <option>Normal</option>
+            <option>Urgente</option>
+            <option>Crítico</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Diagnóstico / Motivo de internação</label>
+        <textarea id="f-diagnosis" placeholder="Descreva o diagnóstico ou motivo…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="submitAdmission()">Admitir Paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+/* ════════════════════════════════════════
+   DATA
+════════════════════════════════════════ */
+const WARDS = ['UTI','Clínica Geral','Pediatria','Cardiologia','Ortopedia'];
+
+const PATIENTS = [
+  { id:'P-0001', name:'Ana Carvalho',    ward:'UTI',          bed:'A-01', admDate:'2026-03-10', doctor:'Dr. Lima',     status:'Crítico'  },
+  { id:'P-0002', name:'Bruno Ferreira',  ward:'Cardiologia',  bed:'C-04', admDate:'2026-03-12', doctor:'Dra. Souza',   status:'Internado' },
+  { id:'P-0003', name:'Carla Mendes',    ward:'Clínica Geral',bed:'G-07', admDate:'2026-03-13', doctor:'Dr. Rocha',    status:'Internado' },
+  { id:'P-0004', name:'Diego Alves',     ward:'Pediatria',    bed:'P-02', admDate:'2026-03-14', doctor:'Dra. Castro',  status:'Em espera' },
+  { id:'P-0005', name:'Elisa Ramos',     ward:'Ortopedia',    bed:'O-05', admDate:'2026-03-15', doctor:'Dr. Nunes',    status:'Internado' },
+  { id:'P-0006', name:'Fernando Costa',  ward:'UTI',          bed:'A-03', admDate:'2026-03-15', doctor:'Dr. Lima',     status:'Crítico'  },
+  { id:'P-0007', name:'Gabriela Santos', ward:'Clínica Geral',bed:'G-11', admDate:'2026-03-16', doctor:'Dr. Rocha',    status:'Alta'     },
+  { id:'P-0008', name:'Hugo Oliveira',   ward:'Cardiologia',  bed:'C-08', admDate:'2026-03-16', doctor:'Dra. Souza',   status:'Internado' },
+  { id:'P-0009', name:'Isabela Lima',    ward:'Pediatria',    bed:'P-06', admDate:'2026-03-17', doctor:'Dra. Castro',  status:'Em espera' },
+  { id:'P-0010', name:'João Pereira',    ward:'Ortopedia',    bed:'O-09', admDate:'2026-03-17', doctor:'Dr. Nunes',    status:'Internado' },
+  { id:'P-0011', name:'Karen Barbosa',   ward:'Clínica Geral',bed:'G-03', admDate:'2026-03-17', doctor:'Dr. Rocha',    status:'Alta'     },
+  { id:'P-0012', name:'Lucas Teixeira',  ward:'UTI',          bed:'A-05', admDate:'2026-03-18', doctor:'Dr. Lima',     status:'Crítico'  },
+  { id:'P-0013', name:'Marina Vieira',   ward:'Cardiologia',  bed:'C-12', admDate:'2026-03-18', doctor:'Dra. Souza',   status:'Em espera' },
+  { id:'P-0014', name:'Nelson Araújo',   ward:'Ortopedia',    bed:'O-01', admDate:'2026-03-18', doctor:'Dr. Nunes',    status:'Internado' },
+  { id:'P-0015', name:'Olivia Martins',  ward:'Pediatria',    bed:'P-10', admDate:'2026-03-18', doctor:'Dra. Castro',  status:'Internado' },
+];
+
+let patients = [...PATIENTS];
+let currentPage = 1;
+const PAGE_SIZE = 8;
+let filteredPatients = [...patients];
+
+/* ════════════════════════════════════════
+   CHARTS
+════════════════════════════════════════ */
+const days = ['Qua','Qui','Sex','Sáb','Dom','Seg','Ter'];
+const admCtx = document.getElementById('admChart').getContext('2d');
+new Chart(admCtx, {
+  type: 'bar',
+  data: {
+    labels: days,
+    datasets: [{
+      label: 'Admissões',
+      data: [18, 22, 15, 9, 11, 25, 19],
+      backgroundColor: 'rgba(37,99,235,.18)',
+      borderColor: '#2563eb',
+      borderWidth: 2,
+      borderRadius: 6,
+    },{
+      label: 'Altas',
+      data: [14, 17, 12, 7, 8, 20, 16],
+      backgroundColor: 'rgba(22,163,74,.15)',
+      borderColor: '#16a34a',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true, grid: { color: '#f1f5f9' } }
+    }
+  }
+});
+
+const statusLabels = ['Internado','Em espera','Alta','Crítico'];
+const statusColors = ['#2563eb','#d97706','#16a34a','#dc2626'];
+const statusData   = [86, 23, 38, 9];
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+new Chart(statusCtx, {
+  type: 'doughnut',
+  data: {
+    labels: statusLabels,
+    datasets: [{ data: statusData, backgroundColor: statusColors, borderWidth: 2, hoverOffset: 6 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '72%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Build legend
+const legendEl = document.getElementById('donut-legend');
+statusLabels.forEach((lbl, i) => {
+  legendEl.innerHTML += `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${statusColors[i]}"></div>
+      <span>${lbl}</span>
+      <span class="legend-val">${statusData[i]}</span>
+    </div>`;
+});
+
+/* ════════════════════════════════════════
+   BED MAP
+════════════════════════════════════════ */
+const BEDS_PER_WARD = 24;
+const WARD_DATA = {
+  'UTI':          { total: 20, occupied: 17, reserved: 1, maintenance: 1 },
+  'Clínica Geral':{ total: 30, occupied: 22, reserved: 3, maintenance: 1 },
+  'Pediatria':    { total: 20, occupied: 14, reserved: 2, maintenance: 0 },
+  'Cardiologia':  { total: 25, occupied: 20, reserved: 2, maintenance: 1 },
+  'Ortopedia':    { total: 25, occupied: 21, reserved: 1, maintenance: 0 },
+};
+
+let activeWard = WARDS[0];
+
+function buildWardTabs() {
+  const el = document.getElementById('ward-tabs');
+  el.innerHTML = WARDS.map(w =>
+    `<div class="ward-tab ${w === activeWard ? 'active' : ''}" onclick="selectWard('${w}')">${w}</div>`
+  ).join('');
+}
+
+function selectWard(w) {
+  activeWard = w;
+  buildWardTabs();
+  renderBeds();
+}
+
+function renderBeds() {
+  const d = WARD_DATA[activeWard];
+  const grid = document.getElementById('bed-grid');
+  grid.innerHTML = '';
+  const states = [];
+  for (let i = 0; i < d.occupied; i++) states.push('occupied');
+  for (let i = 0; i < d.reserved; i++) states.push('reserved');
+  for (let i = 0; i < d.maintenance; i++) states.push('maintenance');
+  while (states.length < d.total) states.push('free');
+  states.sort(() => Math.random() - 0.5);
+
+  const labels = { free:'Livre', occupied:'Ocupado', reserved:'Reservado', maintenance:'Manut.' };
+  states.forEach((s, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    grid.innerHTML += `
+      <div class="bed ${s}" title="${labels[s]}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 9V4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v5"/>
+          <path d="M1 20h22v-9a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v9z"/>
+          <path d="M10 11v-1a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1"/>
+        </svg>
+        ${num}
+      </div>`;
+  });
+
+  // Update free count
+  const totalFree = Object.values(WARD_DATA).reduce((acc, d) => acc + (d.total - d.occupied - d.reserved - d.maintenance), 0);
+  document.getElementById('bed-free-count').textContent = `${totalFree} livres`;
+}
+
+buildWardTabs();
+renderBeds();
+
+/* ════════════════════════════════════════
+   PATIENT TABLE
+════════════════════════════════════════ */
+function daysSince(dateStr) {
+  const d = new Date(dateStr);
+  const now = new Date('2026-03-18');
+  return Math.floor((now - d) / 86400000);
+}
+
+const BADGE_MAP = {
+  'Internado': 'badge-info',
+  'Em espera': 'badge-warning',
+  'Alta':      'badge-success',
+  'Crítico':   'badge-danger',
+};
+
+function renderTable() {
+  const tbody = document.getElementById('patient-tbody');
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const page  = filteredPatients.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = page.map(p => `
+    <tr>
+      <td>
+        <div class="patient-name">${p.name}</div>
+        <div class="patient-id">${p.id}</div>
+      </td>
+      <td>${p.ward}</td>
+      <td>${p.bed}</td>
+      <td>${p.admDate}</td>
+      <td>${daysSince(p.admDate)}d</td>
+      <td>${p.doctor}</td>
+      <td><span class="badge ${BADGE_MAP[p.status]}">${p.status}</span></td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="action-btn" title="Ver detalhes" onclick="toast('Abrindo ficha de ${p.name}…','success')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button class="action-btn" title="Editar" onclick="toast('Editando ${p.name}…')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="action-btn" title="Dar alta" onclick="discharge('${p.id}')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+      </td>
+    </tr>`).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = filteredPatients.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  const start = (currentPage - 1) * PAGE_SIZE + 1;
+  const end   = Math.min(currentPage * PAGE_SIZE, total);
+  document.getElementById('pagination-info').textContent =
+    total === 0 ? 'Nenhum resultado' : `${start}–${end} de ${total} pacientes`;
+
+  const btns = document.getElementById('page-btns');
+  btns.innerHTML = '';
+  for (let i = 1; i <= pages; i++) {
+    btns.innerHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+}
+
+function goPage(p) { currentPage = p; renderTable(); }
+
+function filterTable() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const s = document.getElementById('status-filter').value;
+  const w = document.getElementById('ward-filter').value;
+  filteredPatients = patients.filter(p => {
+    const matchQ = p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.doctor.toLowerCase().includes(q);
+    const matchS = !s || p.status === s;
+    const matchW = !w || p.ward === w;
+    return matchQ && matchS && matchW;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function discharge(id) {
+  const p = patients.find(x => x.id === id);
+  if (!p) return;
+  if (p.status === 'Alta') { toast('Paciente já teve alta.','error'); return; }
+  p.status = 'Alta';
+  filterTable();
+  toast(`Alta registrada: ${p.name}`, 'success');
+}
+
+renderTable();
+
+/* ════════════════════════════════════════
+   MODAL
+════════════════════════════════════════ */
+function openModal()  { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target.id === 'modal-overlay') closeModal(); }
+
+let nextId = patients.length + 1;
+
+function submitAdmission() {
+  const name = document.getElementById('f-name').value.trim();
+  const ward = document.getElementById('f-ward').value;
+  const bed  = document.getElementById('f-bed').value.trim() || '—';
+  const doc  = document.getElementById('f-doctor').value.trim() || 'Não informado';
+  const pri  = document.getElementById('f-priority').value;
+
+  if (!name) { toast('Informe o nome do paciente.', 'error'); return; }
+  if (!ward) { toast('Selecione a ala.', 'error'); return; }
+
+  const statusMap = { Normal:'Internado', Urgente:'Em espera', Crítico:'Crítico' };
+  const newP = {
+    id: 'P-' + String(nextId++).padStart(4, '0'),
+    name, ward, bed,
+    admDate: '2026-03-18',
+    doctor: doc,
+    status: statusMap[pri] || 'Em espera',
+  };
+  patients.unshift(newP);
+  filteredPatients = [...patients];
+  filterTable();
+
+  // update stat
+  document.getElementById('stat-total').textContent = patients.length;
+
+  closeModal();
+  toast(`Paciente ${name} admitido com sucesso!`, 'success');
+
+  // clear form
+  ['f-name','f-cpf','f-dob','f-bed','f-doctor','f-diagnosis'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  ['f-gender','f-ward','f-priority'].forEach(id => {
+    document.getElementById(id).selectedIndex = 0;
+  });
+}
+
+/* ════════════════════════════════════════
+   TOAST
+════════════════════════════════════════ */
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      ${type==='success' ? '<polyline points="20 6 9 17 4 12"/>' :
+        type==='error'   ? '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>' :
+        '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'}
+    </svg>
+    ${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+</script>
+</body>
+</html>
