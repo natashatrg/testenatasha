@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HRBP Career Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">BP</div>
+        <span class="logo-text">HRBP Career</span>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Fechar menu">&#x2715;</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">&#9672;</span> Visão Geral
+      </a>
+      <a href="#" class="nav-item" data-page="nivel">
+        <span class="nav-icon">&#9650;</span> Meu Nível
+      </a>
+      <a href="#" class="nav-item" data-page="competencias">
+        <span class="nav-icon">&#9670;</span> Competências
+      </a>
+      <a href="#" class="nav-item" data-page="movimentos">
+        <span class="nav-icon">&#8652;</span> Movimentos
+      </a>
+      <a href="#" class="nav-item" data-page="plano">
+        <span class="nav-icon">&#9998;</span> Meu Plano
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="level-selector-label">Nível atual</div>
+      <select class="level-selector" id="globalLevelSelector">
+        <option value="pleno">BP Pleno</option>
+        <option value="senior">BP Sênior</option>
+        <option value="especialista">BP Especialista</option>
+        <option value="gerente">Gerente BP</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- Main Layout -->
+  <div class="main-layout" id="mainLayout">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu">&#9776;</button>
+      <h1 class="topbar-title" id="pageTitle">Visão Geral</h1>
+      <div class="topbar-actions">
+        <span class="badge-level" id="topbarLevel">BP Pleno</span>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content" id="mainContent">
+
+      <!-- ===== DASHBOARD PAGE ===== -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-intro">
+          <h2>Bem-vindo ao seu painel de carreira</h2>
+          <p>Acompanhe seu desenvolvimento nos 4 vetores de crescimento, explore competências e descubra seus próximos movimentos.</p>
+        </div>
+
+        <div class="cards-grid">
+          <div class="card card-blue" data-page-link="nivel">
+            <div class="card-icon">&#9650;</div>
+            <div class="card-body">
+              <div class="card-title">Critérios de Senioridade</div>
+              <div class="card-desc">Entenda os requisitos do seu nível atual e o que você precisa para avançar.</div>
+            </div>
+            <div class="card-arrow">&#8594;</div>
+          </div>
+          <div class="card card-green" data-page-link="competencias">
+            <div class="card-icon">&#9670;</div>
+            <div class="card-body">
+              <div class="card-title">Competências</div>
+              <div class="card-desc">Explore as competências técnicas e comportamentais esperadas para cada nível.</div>
+            </div>
+            <div class="card-arrow">&#8594;</div>
+          </div>
+          <div class="card card-orange" data-page-link="movimentos">
+            <div class="card-icon">&#8652;</div>
+            <div class="card-body">
+              <div class="card-title">Movimentos de Carreira</div>
+              <div class="card-desc">Veja movimentos verticais, horizontais, diagonais e transversais disponíveis.</div>
+            </div>
+            <div class="card-arrow">&#8594;</div>
+          </div>
+          <div class="card card-purple" data-page-link="plano">
+            <div class="card-icon">&#9998;</div>
+            <div class="card-body">
+              <div class="card-title">Meu Plano</div>
+              <div class="card-desc">Registre suas metas, movimentos escolhidos e acompanhe seu progresso.</div>
+            </div>
+            <div class="card-arrow">&#8594;</div>
+          </div>
+        </div>
+
+        <!-- 4 Vectors -->
+        <div class="section-title">Os 4 Vetores de Crescimento</div>
+        <div class="vectors-container">
+          <div class="radar-wrapper">
+            <canvas id="radarChart"></canvas>
+          </div>
+          <div class="vectors-list">
+            <div class="vector-card vector-vertical">
+              <div class="vector-header">
+                <span class="vector-num">1</span>
+                <span class="vector-name">Vertical</span>
+                <span class="vector-sub">Profundidade Técnica</span>
+              </div>
+              <p>Aprofundamento contínuo das competências técnicas e estratégicas. Especialização, análise e proposição de soluções complexas.</p>
+            </div>
+            <div class="vector-card vector-diagonal">
+              <div class="vector-header">
+                <span class="vector-num">2</span>
+                <span class="vector-name">Diagonal</span>
+                <span class="vector-sub">Ampliação de Escopo</span>
+              </div>
+              <p>Expansão do alcance de atuação por meio de projetos transversais, iniciativas corporativas e fóruns estratégicos.</p>
+            </div>
+            <div class="vector-card vector-lateral">
+              <div class="vector-header">
+                <span class="vector-num">3</span>
+                <span class="vector-name">Lateral</span>
+                <span class="vector-sub">Mobilidade nos COEs</span>
+              </div>
+              <p>Desenvolvimento por atuação em frentes diferentes, áreas correlatas ou temas adjacentes. Amplia repertório e fortalece compreensão sistêmica.</p>
+            </div>
+            <div class="vector-card vector-radial">
+              <div class="vector-header">
+                <span class="vector-num">4</span>
+                <span class="vector-name">Radial</span>
+                <span class="vector-sub">Expansão de Impacto</span>
+              </div>
+              <p>Aumento da influência e contribuição além da execução técnica: formação de profissionais, sustentação da cultura e mobilização de pessoas.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- High Impact Movements -->
+        <div class="section-title">Movimentos de Alto Impacto</div>
+        <div class="high-impact-grid">
+          <div class="hi-card">
+            <div class="hi-icon">&#128269;</div>
+            <div class="hi-label">Resolver problema crítico do negócio</div>
+            <div class="hi-reason">Alta visibilidade</div>
+          </div>
+          <div class="hi-card">
+            <div class="hi-icon">&#127775;</div>
+            <div class="hi-label">Atuar diretamente com N1</div>
+            <div class="hi-reason">Exposição estratégica</div>
+          </div>
+          <div class="hi-card">
+            <div class="hi-icon">&#128257;</div>
+            <div class="hi-label">Liderar transformação cultural</div>
+            <div class="hi-reason">Impacto sistêmico</div>
+          </div>
+          <div class="hi-card">
+            <div class="hi-icon">&#128161;</div>
+            <div class="hi-label">Implantar solução nova</div>
+            <div class="hi-reason">Inovação</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== NIVEL PAGE ===== -->
+      <div class="page" id="page-nivel">
+        <div class="page-intro">
+          <h2>Critérios de Senioridade</h2>
+          <p>Entenda os critérios que diferenciam cada nível e o que é esperado em termos de escopo, impacto, autonomia e complexidade.</p>
+        </div>
+
+        <!-- Level Pills -->
+        <div class="level-pills" id="nivelPills">
+          <button class="pill pill-active" data-level="all">Todos</button>
+          <button class="pill" data-level="pleno">BP Pleno</button>
+          <button class="pill" data-level="senior">BP Sênior</button>
+          <button class="pill" data-level="especialista">BP Especialista</button>
+          <button class="pill" data-level="gerente">Gerente BP</button>
+        </div>
+
+        <div class="seniority-table-wrapper">
+          <table class="seniority-table" id="seniorityTable">
+            <thead>
+              <tr>
+                <th>Nível</th>
+                <th>Escopo de Atuação</th>
+                <th>Tipo de Impacto</th>
+                <th>Autonomia</th>
+                <th>Complexidade dos Desafios</th>
+                <th>Papel Predominante</th>
+              </tr>
+            </thead>
+            <tbody id="seniorityBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Level detail cards -->
+        <div class="section-title" style="margin-top:2rem">Detalhe por Nível</div>
+        <div class="level-detail-grid" id="levelDetailGrid">
+        </div>
+      </div>
+
+      <!-- ===== COMPETENCIAS PAGE ===== -->
+      <div class="page" id="page-competencias">
+        <div class="page-intro">
+          <h2>Mapa de Competências</h2>
+          <p>Explore as competências esperadas para o papel de HRBP, organizadas por categoria e eixo de desenvolvimento.</p>
+        </div>
+
+        <div class="comp-filters">
+          <div class="filter-group">
+            <label>Filtrar por eixo</label>
+            <div class="filter-pills" id="axisFilter">
+              <button class="pill pill-active" data-axis="all">Todos</button>
+              <button class="pill" data-axis="Profundidade Técnica">Profundidade Técnica</button>
+              <button class="pill" data-axis="Ampliação de Escopo">Ampliação de Escopo</button>
+              <button class="pill" data-axis="Mobilidade">Mobilidade</button>
+              <button class="pill" data-axis="Expansão de Impacto">Expansão de Impacto</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="competenciasContent">
+        </div>
+      </div>
+
+      <!-- ===== MOVIMENTOS PAGE ===== -->
+      <div class="page" id="page-movimentos">
+        <div class="page-intro">
+          <h2>Movimentos Possíveis</h2>
+          <p>Explore os diferentes tipos de movimentos de carreira disponíveis para BPs. Filtre pelo seu nível ou tipo de movimento.</p>
+        </div>
+
+        <div class="mov-filters">
+          <div class="filter-group">
+            <label>Nível</label>
+            <div class="filter-pills" id="movLevelFilter">
+              <button class="pill pill-active" data-mov-level="all">Todos</button>
+              <button class="pill" data-mov-level="BP Pleno">BP Pleno</button>
+              <button class="pill" data-mov-level="BP Sênior">BP Sênior</button>
+              <button class="pill" data-mov-level="BP Especialista">BP Especialista</button>
+              <button class="pill" data-mov-level="BP">BP</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <label>Tipo</label>
+            <div class="filter-pills" id="movTypeFilter">
+              <button class="pill pill-active" data-mov-type="all">Todos</button>
+              <button class="pill pill-vertical" data-mov-type="Vertical">Vertical</button>
+              <button class="pill pill-horizontal" data-mov-type="Horizontal">Horizontal</button>
+              <button class="pill pill-diagonal" data-mov-type="Diagonal">Diagonal</button>
+              <button class="pill pill-transversal" data-mov-type="Transversal">Transversal</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mov-legend">
+          <span class="legend-item"><span class="dot dot-vertical"></span> Vertical – Progressão hierárquica</span>
+          <span class="legend-item"><span class="dot dot-horizontal"></span> Horizontal – Rotação em COEs</span>
+          <span class="legend-item"><span class="dot dot-diagonal"></span> Diagonal – Ampliação de escopo</span>
+          <span class="legend-item"><span class="dot dot-transversal"></span> Transversal – Expansão de impacto</span>
+        </div>
+
+        <div class="movimentos-grid" id="movimentosGrid">
+        </div>
+      </div>
+
+      <!-- ===== PLANO PAGE ===== -->
+      <div class="page" id="page-plano">
+        <div class="page-intro">
+          <h2>Meu Plano de Carreira</h2>
+          <p>Registre suas metas de desenvolvimento e acompanhe seu progresso nos 4 vetores de crescimento.</p>
+        </div>
+
+        <!-- Self-assessment radar -->
+        <div class="plan-section">
+          <div class="plan-section-title">Autoavaliação: 4 Vetores</div>
+          <div class="self-assessment">
+            <div class="assessment-sliders" id="assessmentSliders">
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span class="slider-dot slider-dot-vertical"></span>
+                  <span>Vertical – Profundidade Técnica</span>
+                  <span class="slider-val" id="val-vertical">3</span>
+                </div>
+                <input type="range" min="1" max="5" value="3" class="slider slider-vertical" id="slider-vertical" />
+                <div class="slider-marks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span class="slider-dot slider-dot-diagonal"></span>
+                  <span>Diagonal – Ampliação de Escopo</span>
+                  <span class="slider-val" id="val-diagonal">3</span>
+                </div>
+                <input type="range" min="1" max="5" value="3" class="slider slider-diagonal" id="slider-diagonal" />
+                <div class="slider-marks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span class="slider-dot slider-dot-lateral"></span>
+                  <span>Lateral – Mobilidade</span>
+                  <span class="slider-val" id="val-lateral">3</span>
+                </div>
+                <input type="range" min="1" max="5" value="3" class="slider slider-lateral" id="slider-lateral" />
+                <div class="slider-marks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span class="slider-dot slider-dot-radial"></span>
+                  <span>Radial – Expansão de Impacto</span>
+                  <span class="slider-val" id="val-radial">3</span>
+                </div>
+                <input type="range" min="1" max="5" value="3" class="slider slider-radial" id="slider-radial" />
+                <div class="slider-marks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+              </div>
+            </div>
+            <div class="assessment-radar-wrapper">
+              <canvas id="selfRadarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Goals -->
+        <div class="plan-section">
+          <div class="plan-section-title">Metas e Movimentos Planejados</div>
+          <div class="goals-form" id="goalsForm">
+            <div class="form-row">
+              <input type="text" class="form-input" id="goalText" placeholder="Descreva seu próximo movimento ou meta de desenvolvimento..." />
+              <select class="form-select" id="goalVector">
+                <option value="Vertical">Vertical</option>
+                <option value="Diagonal">Diagonal</option>
+                <option value="Lateral">Lateral</option>
+                <option value="Radial">Radial</option>
+              </select>
+              <button class="btn-add" id="addGoalBtn">+ Adicionar</button>
+            </div>
+          </div>
+          <div class="goals-list" id="goalsList">
+            <!-- goals rendered here -->
+          </div>
+          <div class="goals-empty" id="goalsEmpty">
+            <p>Nenhuma meta cadastrada ainda. Adicione seu primeiro movimento de carreira acima.</p>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="plan-section">
+          <div class="plan-section-title">Notas e Reflexões</div>
+          <textarea class="notes-area" id="notesArea" placeholder="Use este espaço para anotar reflexões sobre sua carreira, feedbacks recebidos, pontos de desenvolvimento..."></textarea>
+          <button class="btn-save" id="saveNotes">Salvar notas</button>
+          <span class="save-feedback" id="saveFeedback"></span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
