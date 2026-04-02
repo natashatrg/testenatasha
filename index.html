@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jornada dos Privilégios</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%;font-family:'Segoe UI',Arial,sans-serif}
+body{background:linear-gradient(135deg,#0d0d5e,#1a1a8c,#2d2db0);min-height:100vh;color:#fff}
+.fc{perspective:1000px;width:100%}
+.fci{position:relative;width:100%;min-height:300px;transform-style:preserve-3d;transition:transform 0.6s cubic-bezier(.4,0,.2,1)}
+.fc.flip .fci{transform:rotateY(180deg)}
+.fcf,.fcb{position:absolute;width:100%;min-height:300px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;overflow:hidden}
+.fcb{transform:rotateY(180deg)}
+input:focus{outline:none}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+@media(max-width:860px){.gl{grid-template-columns:1fr!important;height:auto!important;overflow:auto!important}.sb{border-left:none!important;border-top:1px solid rgba(255,255,255,.08)!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState}=React;
+const HC=[
+{id:1,t:'Educação básica',ic:'🎓',st:'Estudei a maior parte da minha vida em escola particular.',sim:{type:'avance',sp:3,lb:'Sim → avance 3 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'A população negra teve acesso formal à educação muito mais tarde. Após a abolição da escravidão (1888), não houve políticas públicas para inclusão educacional da população negra. Políticas como a Lei de Cotas (Lei 12.711/2012) ampliaram significativamente o acesso de estudantes negros às universidades públicas. A educação é um dos principais fatores de mobilidade social.'},
+{id:2,t:'Apoio financeiro para estudar',ic:'💰',st:'Nunca precisei de bolsa, financiamento ou programa social para concluir meus estudos.',sim:{type:'avance',sp:3,lb:'Sim → avance 3 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Programas como ProUni, FIES e políticas de cotas foram criados para reduzir desigualdades históricas no acesso à educação superior. A desigualdade educacional no Brasil está profundamente ligada a renda e raça.'},
+{id:3,t:'Trabalho durante os estudos',ic:'💼',st:'Precisei trabalhar para pagar minha faculdade.',sim:{type:'permaneça',sp:0,lb:'Sim → permaneça'},nao:{type:'avance',sp:2,lb:'Não → avance 2 casas'},ctx:'Conciliar estudo e trabalho reduz tempo de estudo, networking e oportunidades acadêmicas. Isso impacta trajetórias profissionais e acesso a empregos mais competitivos.'},
+{id:4,t:'Aparência',ic:'💆',st:"Nunca fizeram comentários sobre meu cabelo ou aparência usando termos como 'exótico', 'diferente' ou 'não profissional'.",sim:{type:'avance',sp:3,lb:'Sim → avance 3 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Padrões de beleza no Brasil foram historicamente eurocentrados. Cabelos crespos e estilos afro frequentemente foram vistos como inadequados em ambientes formais, levando muitas pessoas negras a práticas de adequação estética para evitar julgamento.'},
+{id:5,t:'Segurança e Território',ic:'🏘️',st:'Não tenho receio de voltar tarde para casa por causa da região onde moro.',sim:{type:'avance',sp:3,lb:'Sim → avance 3 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Desigualdade territorial influencia: segurança, qualidade de vida, acesso a serviços e tempo de deslocamento. No Brasil, segregação urbana e renda estão fortemente relacionadas à raça.'},
+{id:6,t:'Experiência com discriminação',ic:'⚠️',st:'Nunca precisei me perguntar se uma situação que vivi poderia ter sido racismo ou discriminação.',sim:{type:'avance',sp:3,lb:'Sim → avance 3 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Pessoas negras relatam com frequência microagressões no cotidiano: interrupções, questionamento de competência, estereótipos e comentários sobre aparência. Essas experiências geram carga mental constante.'},
+{id:7,t:'Religião',ic:'⛪',st:'Nunca senti necessidade de esconder ou minimizar minha religião.',sim:{type:'avance',sp:2,lb:'Sim → avance 2 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Religiões de matriz africana ainda enfrentam forte estigma no Brasil. Muitos praticantes relatam: preconceito social, discriminação no trabalho e violência religiosa.'},
+{id:8,t:'Transporte',ic:'🚗',st:'Tenho acesso a transporte privado (carro ou transporte por aplicativo) na maior parte dos meus deslocamentos.',sim:{type:'avance',sp:2,lb:'Sim → avance 2 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Tempo de deslocamento afeta: qualidade de vida, acesso a oportunidades e saúde mental. Moradores de periferias costumam ter trajetos muito mais longos para chegar ao trabalho.'},
+{id:9,t:'Representatividade',ic:'👑',st:'Na minha trajetória escolar ou profissional, vi muitas pessoas parecidas comigo ocupando posições de liderança.',sim:{type:'avance',sp:2,lb:'Sim → avance 2 casas'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'A ausência de representatividade afeta: sensação de pertencimento, aspiração de carreira e percepção de possibilidade de ascensão.'},
+{id:10,t:'Viés Inconsciente',ic:'🧠',st:'Quando penso em um líder, minha primeira imagem não é influenciada por gênero, raça ou aparência.',sim:{type:'permaneça',sp:0,lb:'Sim → permaneça'},nao:{type:'permaneça',sp:0,lb:'Não → permaneça'},ctx:'Todos possuem vieses inconscientes. Eles influenciam decisões como: contratação, promoção e avaliação de desempenho. O objetivo não é culpa individual, mas consciência para reduzir seus efeitos.'},
+];
+const EC=[
+{id:'p1',tp:'p',t:'Mentoria',d:'Ter alguém mais experiente que compartilha conhecimento e orienta decisões pode acelerar trajetórias profissionais. Mentores ajudam a: entender regras informais das organizações, ampliar redes de contato e identificar oportunidades. Estudos mostram que profissionais mentorados têm maior probabilidade de promoção.',r:{type:'avance',sp:2,lb:'Avance 2 casas'}},
+{id:'p2',tp:'p',t:'Grupos de Afinidade',d:'Grupos de afinidade criam espaços de apoio e troca de experiências entre pessoas com vivências semelhantes. Eles ajudam a: reduzir isolamento, fortalecer identidade e construir redes de suporte. Muitas empresas utilizam esses grupos para promover inclusão.',r:{type:'avance',sp:1,lb:'Avance 1 casa'}},
+{id:'p3',tp:'p',t:'Familiar com Referência Profissional',d:'Ter alguém próximo que já conhece o mundo profissional pode ajudar a entender regras não escritas, como: comportamento esperado, networking e oportunidades de carreira. Esse tipo de capital social influencia trajetórias profissionais.',r:{type:'avance',sp:3,lb:'Avance 3 casas'}},
+{id:'p4',tp:'p',t:'Cursos Públicos ou Gratuitos',d:'Cursos gratuitos ou públicos ampliam acesso a conhecimento e qualificação. Programas públicos de educação e formação podem reduzir desigualdades e ampliar oportunidades.',r:{type:'avance',sp:1,lb:'Avance 1 casa'}},
+{id:'b1',tp:'b',t:'Falta de Rede de Contatos',d:'Sem uma rede profissional estabelecida, muitas oportunidades passam despercebidas. O capital social é fundamental para progressão na carreira e acesso a posições de destaque.',r:{type:'volte',sp:1,lb:'Volte 1 casa'}},
+{id:'b2',tp:'b',t:'Viés na Seleção',d:'Estudos mostram que currículos com nomes negros recebem menos chamadas para entrevistas. O viés inconsciente nos processos seletivos é uma barreira real para a progressão profissional.',r:{type:'volte',sp:2,lb:'Volte 2 casas'}},
+{id:'b3',tp:'b',t:'Síndrome do Impostor',d:'A ausência de representatividade e as microagressões cotidianas podem levar a dúvidas sobre a própria competência. Esse fenômeno afeta especialmente grupos historicamente excluídos de posições de poder.',r:{type:'permaneça',sp:0,lb:'Permaneça'}},
+{id:'b4',tp:'b',t:'Distância Geográfica',d:'Morar longe dos centros econômicos limita o acesso a oportunidades de networking, eventos profissionais e entrevistas presenciais, ampliando as desigualdades de acesso ao mercado de trabalho.',r:{type:'volte',sp:1,lb:'Volte 1 casa'}},
+];
+const COLORS=['#E74C3C','#3498DB','#2ECC71','#F39C12','#9B59B6','#1ABC9C'];
+const POS=[{x:65,y:465},{x:183,y:458},{x:327,y:460},{x:468,y:455},{x:625,y:390},{x:752,y:308},{x:592,y:268},{x:392,y:263},{x:163,y:202},{x:277,y:112},{x:447,y:106},{x:643,y:106}];
+const LBLS=['','Educação','Apoio fin.','Trabalho','Aparência','Segurança','Discriminação','Religião','Transporte','Represent.','Viés Inconsc.'];
+function shuf(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function cl(v,mn,mx){return Math.max(mn,Math.min(mx,v));}
+function ini(n){return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);}
+function Board({players}){
+  const R=28;
+  const pts=POS.map(p=>p.x+','+p.y).join(' ');
+  const byP={};
+  players.forEach(p=>{const pos=p.position<=0?0:p.position>=10?11:p.position;if(!byP[pos])byP[pos]=[];byP[pos].push(p);});
+  return (
+    <svg viewBox="0 0 920 530" style={{width:'100%',height:'100%',maxHeight:'calc(100vh - 32px)',borderRadius:16,boxShadow:'0 10px 40px rgba(0,0,0,.4)'}}>
+      <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#eef2ff"/><stop offset="100%" stopColor="#dce6ff"/></linearGradient>
+        <filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity=".18"/></filter>
+      </defs>
+      <rect width="920" height="530" fill="url(#bg)" rx="16"/>
+      <text x="808" y="46" textAnchor="middle" fontSize="21" fontWeight="900" fill="#1a1a8c" fontFamily="Arial Black,sans-serif">JORNADA</text>
+      <text x="808" y="72" textAnchor="middle" fontSize="21" fontWeight="900" fill="#1a1a8c" fontFamily="Arial Black,sans-serif">DOS</text>
+      <text x="808" y="96" textAnchor="middle" fontSize="17" fontWeight="900" fill="#1a1a8c" fontFamily="Arial Black,sans-serif">PRIVILÉGIOS</text>
+      <text x="808" y="120" textAnchor="middle" fontSize="28">⭐</text>
+      <polyline points={pts} fill="none" stroke="#b0beff" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"/>
+      <rect x={POS[0].x-50} y={POS[0].y-24} width={100} height={48} rx={10} fill="#1a1a8c" filter="url(#sh)"/>
+      <text x={POS[0].x} y={POS[0].y-6} textAnchor="middle" fontSize="11" fontWeight="bold" fill="white">Comece</text>
+      <text x={POS[0].x} y={POS[0].y+11} textAnchor="middle" fontSize="11" fontWeight="bold" fill="white">por Aqui</text>
+      <rect x={POS[11].x-58} y={POS[11].y-28} width={116} height={56} rx={10} fill="#1a1a8c" filter="url(#sh)"/>
+      <text x={POS[11].x} y={POS[11].y-12} textAnchor="middle" fontSize="10" fontWeight="bold" fill="white">Reflexão Final</text>
+      <text x={POS[11].x} y={POS[11].y+5} textAnchor="middle" fontSize="8" fill="#c0c8ff">Você chegou até aqui</text>
+      <text x={POS[11].x} y={POS[11].y+19} textAnchor="middle" fontSize="8" fill="#c0c8ff">por performance?</text>
+      {POS.slice(1,11).map((pos,i)=>{
+        const n=i+1;
+        return (
+          <g key={n}>
+            <circle cx={pos.x} cy={pos.y} r={R+5} fill="#1a1a8c" opacity=".12"/>
+            <circle cx={pos.x} cy={pos.y} r={R} fill="#e8ecff" stroke="#1a1a8c" strokeWidth="3" filter="url(#sh)"/>
+            <text x={pos.x} y={pos.y+1} textAnchor="middle" dominantBaseline="central" fontSize="17" fontWeight="bold" fill="#1a1a8c">{n}</text>
+            <text x={pos.x} y={pos.y+R+13} textAnchor="middle" fontSize="7.5" fill="#555">{LBLS[n]}</text>
+          </g>
+        );
+      })}
+      {Object.entries(byP).map(([ps,pls])=>{
+        const pi=parseInt(ps);const sp=POS[pi]||POS[0];
+        return pls.map((pl,idx)=>{
+          const angle=pls.length===1?0:(idx/pls.length)*2*Math.PI-Math.PI/2;
+          const off=pls.length===1?0:13;
+          const tx=sp.x+off*Math.cos(angle),ty=sp.y+off*Math.sin(angle);
+          return (<g key={pl.id} transform={'translate('+tx+','+ty+')'}>
+            <circle r={11} fill={pl.color} stroke="#fff" strokeWidth={2.5}/>
+            <text textAnchor="middle" dominantBaseline="central" fontSize="8" fontWeight="bold" fill="#fff">{ini(pl.name)}</text>
+          </g>);
+        });
+      })}
+    </svg>
+  );
+}
+function Flip({front,back,flipped}){
+  return (
+    <div className={'fc'+(flipped?' flip':'')}>
+      <div className="fci">
+        <div className="fcf">{front}</div>
+        <div className="fcb">{back}</div>
+      </div>
+    </div>
+  );
+}
+const CS={background:'linear-gradient(145deg,#1a1a8c,#2525b0)',borderRadius:14,padding:18,minHeight:300,display:'flex',flexDirection:'column',gap:10,boxShadow:'0 8px 30px rgba(0,0,0,.4)',color:'#fff'};
+const CBK={...CS,background:'linear-gradient(145deg,#131380,#1a1a8c)'};
+function Bdg({type,label}){
+  const c=type==='avance'?{bg:'rgba(46,204,113,.25)',b:'#2ecc71',t:'#5ded9a'}:type==='volte'?{bg:'rgba(231,76,60,.25)',b:'#e74c3c',t:'#ff8a7a'}:{bg:'rgba(241,196,15,.2)',b:'#f1c40f',t:'#fde97a'};
+  return <div style={{padding:'7px 18px',borderRadius:20,fontSize:'.88rem',fontWeight:700,background:c.bg,border:'2px solid '+c.b,color:c.t,textAlign:'center'}}>{label}</div>;
+}
+function HouseCard({card,flipped,ans,onAns,onNext}){
+  const res=ans==='sim'?card.sim:card.nao;
+  const front=(
+    <div style={CS}>
+      <div style={{textAlign:'center'}}>
+        <div style={{fontSize:'2rem'}}>{card.ic}</div>
+        <div style={{fontSize:'.7rem',textTransform:'uppercase',letterSpacing:'.1em',color:'rgba(255,255,255,.55)'}}>CASA {String(card.id).padStart(2,'0')}</div>
+        <div style={{fontSize:'1rem',fontWeight:900}}>{card.t}</div>
+      </div>
+      <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',padding:'8px 0'}}>
+        <p style={{fontSize:'.9rem',lineHeight:1.55,color:'#d0d8ff',fontStyle:'italic'}}>"{card.st}"</p>
+      </div>
+      {!flipped&&(
+        <div style={{display:'flex',gap:8}}>
+          <button onClick={()=>onAns('sim')} style={{flex:1,padding:11,borderRadius:10,border:'none',fontSize:'1rem',fontWeight:700,cursor:'pointer',background:'linear-gradient(135deg,#27ae60,#2ecc71)',color:'#fff',textTransform:'uppercase'}}>Sim</button>
+          <button onClick={()=>onAns('nao')} style={{flex:1,padding:11,borderRadius:10,border:'none',fontSize:'1rem',fontWeight:700,cursor:'pointer',background:'linear-gradient(135deg,#c0392b,#e74c3c)',color:'#fff',textTransform:'uppercase'}}>Não</button>
+        </div>
+      )}
+    </div>
+  );
+  const back=(
+    <div style={CBK}>
+      <div style={{textAlign:'center'}}>
+        <div style={{fontSize:'2rem'}}>{card.ic}</div>
+        <div style={{fontSize:'.7rem',textTransform:'uppercase',letterSpacing:'.1em',color:'rgba(255,255,255,.55)'}}>CASA {String(card.id).padStart(2,'0')}</div>
+        <div style={{fontSize:'1rem',fontWeight:900}}>{card.t}</div>
+      </div>
+      {res&&<div style={{display:'flex',justifyContent:'center'}}><Bdg type={res.type} label={res.lb}/></div>}
+      <div style={{flex:1,overflowY:'auto'}}><p style={{fontSize:'.78rem',lineHeight:1.6,color:'#c0c8f0'}}>{card.ctx}</p></div>
+      <button onClick={onNext} style={{background:'rgba(255,255,255,.12)',border:'1px solid rgba(255,255,255,.25)',color:'#fff',borderRadius:10,padding:'10px 14px',fontSize:'.88rem',fontWeight:600,cursor:'pointer'}}>Continuar →</button>
+    </div>
+  );
+  return <Flip front={front} back={back} flipped={flipped}/>;
+}
+function ExtraCard({card,revealed,onReveal,onNext}){
+  const front=(
+    <div style={{...CS,alignItems:'center',justifyContent:'center',textAlign:'center',gap:14}}>
+      <div style={{fontSize:'3rem'}}>⭐</div>
+      <div style={{fontSize:'1.1rem',fontWeight:900,lineHeight:1.3}}>JORNADA DOS PRIVILÉGIOS</div>
+      <div style={{fontSize:'.82rem',color:'#b0b8ff'}}>Carta Extra — Propulsora ou Barreira?</div>
+      {!revealed&&<button onClick={onReveal} style={{background:'linear-gradient(135deg,#ffd700,#ffb300)',border:'none',color:'#1a1a00',padding:'12px 24px',borderRadius:12,fontWeight:700,fontSize:'.95rem',cursor:'pointer',marginTop:8}}>Revelar Carta</button>}
+    </div>
+  );
+  const back=card?(
+    <div style={CBK}>
+      <div style={{display:'inline-block',padding:'5px 14px',borderRadius:14,fontSize:'.78rem',fontWeight:700,background:card.tp==='p'?'rgba(46,204,113,.2)':'rgba(231,76,60,.2)',border:'1px solid '+(card.tp==='p'?'#2ecc71':'#e74c3c'),color:card.tp==='p'?'#5ded9a':'#ff8a7a',alignSelf:'flex-start'}}>
+        {card.tp==='p'?'🚀 Propulsora':'🚧 Barreira'}
+      </div>
+      <div style={{fontSize:'1rem',fontWeight:900}}>{card.t}</div>
+      <div style={{flex:1,overflowY:'auto'}}><p style={{fontSize:'.78rem',lineHeight:1.6,color:'#c0c8f0'}}>{card.d}</p></div>
+      <div style={{display:'flex',justifyContent:'center'}}><Bdg type={card.r.type} label={card.r.lb}/></div>
+      <button onClick={onNext} style={{background:'rgba(255,255,255,.12)',border:'1px solid rgba(255,255,255,.25)',color:'#fff',borderRadius:10,padding:'10px 14px',fontSize:'.88rem',fontWeight:600,cursor:'pointer'}}>Aplicar e Continuar →</button>
+    </div>
+  ):<div style={CBK}/>;
+  return <Flip front={front} back={back} flipped={revealed}/>;
+}
+function Panel({players,ci,log}){
+  return (
+    <div style={{background:'rgba(255,255,255,.05)',borderRadius:12,padding:14,flexShrink:0}}>
+      <div style={{fontSize:'.72rem',textTransform:'uppercase',letterSpacing:'.1em',color:'#8898cc',marginBottom:10}}>Jogadores</div>
+      {players.map((p,i)=>(
+        <div key={p.id} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 10px',borderRadius:8,marginBottom:6,background:i===ci?'rgba(255,255,255,.12)':'rgba(255,255,255,.04)',boxShadow:i===ci?'0 0 0 1px rgba(255,255,255,.15)':'none'}}>
+          <div style={{width:32,height:32,borderRadius:'50%',background:p.color,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'.72rem',fontWeight:700,color:'#fff',border:'2px solid rgba(255,255,255,.3)',flexShrink:0}}>{ini(p.name)}</div>
+          <div style={{flex:1,display:'flex',flexDirection:'column'}}>
+            <span style={{fontSize:'.88rem',fontWeight:600}}>{p.name}</span>
+            <span style={{fontSize:'.75rem',color:'#8898cc'}}>{p.position>=10?'🏆 Final!':'Casa '+p.position}</span>
+          </div>
+          {p.pendingExtraCard&&<span title="Carta extra disponível">⭐</span>}
+          {i===ci&&<span style={{color:'#ffd700',fontSize:'.8rem'}}>▶</span>}
+        </div>
+      ))}
+      {log.length>0&&(
+        <div style={{marginTop:10,borderTop:'1px solid rgba(255,255,255,.08)',paddingTop:10}}>
+          <div style={{fontSize:'.72rem',textTransform:'uppercase',letterSpacing:'.1em',color:'#8898cc',marginBottom:6}}>Histórico</div>
+          <div style={{maxHeight:110,overflowY:'auto',display:'flex',flexDirection:'column',gap:3}}>
+            {log.slice(-6).reverse().map((e,i)=>(
+              <div key={i} style={{fontSize:'.72rem',color:'#9aa8d8',padding:'3px 6px',background:'rgba(255,255,255,.04)',borderRadius:6,lineHeight:1.4}}>{e}</div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+function Setup({onStart}){
+  const [names,setNames]=useState(['','']);
+  const add=()=>names.length<6&&setNames([...names,'']);
+  const rm=i=>names.length>2&&setNames(names.filter((_,j)=>j!==i));
+  const up=(i,v)=>{const a=[...names];a[i]=v;setNames(a);};
+  const go=()=>{const v=names.map(n=>n.trim()).filter(Boolean);if(v.length<2){alert('Adicione pelo menos 2 jogadores.');return;}onStart(v);};
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
+      <div style={{background:'rgba(255,255,255,.07)',backdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,.15)',borderRadius:20,padding:40,maxWidth:540,width:'100%',boxShadow:'0 20px 60px rgba(0,0,0,.4)'}}>
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:'3rem',marginBottom:8}}>⭐</div>
+          <h1 style={{fontSize:'1.7rem',fontWeight:900,color:'#fff',letterSpacing:'.04em',textTransform:'uppercase',lineHeight:1.2}}>JORNADA DOS PRIVILÉGIOS</h1>
+          <p style={{color:'#b0b8ff',marginTop:8,fontSize:'.92rem'}}>Um jogo de reflexão sobre privilégios, desigualdades e vieses</p>
+        </div>
+        <div style={{background:'rgba(255,255,255,.08)',borderRadius:12,padding:'14px 18px',marginBottom:24}}>
+          <div style={{fontSize:'.78rem',textTransform:'uppercase',letterSpacing:'.08em',color:'#c8d0ff',marginBottom:10}}>Como jogar</div>
+          <ol style={{paddingLeft:18,color:'#d0d8ff',fontSize:'.85rem',lineHeight:1.75}}>
+            <li>Na sua vez, leia a pergunta da casa em que está.</li>
+            <li>Responda Sim ou Não conforme sua experiência.</li>
+            <li>Avance, permaneça ou volte conforme a orientação da carta.</li>
+            <li>Se não avançar, na próxima rodada você pode sacar uma carta extra (propulsora ou barreira).</li>
+            <li>Quem chegar à Casa 10 vence!</li>
+          </ol>
+        </div>
+        <div style={{fontSize:'.9rem',color:'#c8d0ff',marginBottom:14,textTransform:'uppercase',letterSpacing:'.06em'}}>Jogadores ({names.length}/6)</div>
+        <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
+          {names.map((n,i)=>(
+            <div key={i} style={{display:'flex',alignItems:'center',gap:10}}>
+              <div style={{width:14,height:14,borderRadius:'50%',background:COLORS[i],border:'2px solid rgba(255,255,255,.3)',flexShrink:0}}/>
+              <input type="text" placeholder={'Jogador '+(i+1)} value={n} maxLength={20} onChange={e=>up(i,e.target.value)} style={{flex:1,background:'rgba(255,255,255,.1)',border:'1px solid rgba(255,255,255,.2)',borderRadius:8,padding:'10px 14px',color:'#fff',fontSize:'.93rem'}}/>
+              {names.length>2&&<button onClick={()=>rm(i)} style={{background:'rgba(255,80,80,.2)',border:'1px solid rgba(255,80,80,.3)',color:'#ff8080',borderRadius:6,width:30,height:30,fontSize:'1.1rem',cursor:'pointer'}}>×</button>}
+            </div>
+          ))}
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          {names.length<6&&<button onClick={add} style={{background:'rgba(255,255,255,.08)',border:'1px dashed rgba(255,255,255,.3)',color:'rgba(255,255,255,.65)',borderRadius:10,padding:10,cursor:'pointer',fontSize:'.88rem'}}>+ Adicionar Jogador</button>}
+          <button onClick={go} style={{background:'linear-gradient(135deg,#4c4cff,#7c7cff)',border:'none',color:'#fff',borderRadius:12,padding:14,fontSize:'1.05rem',fontWeight:700,cursor:'pointer',textTransform:'uppercase',letterSpacing:'.06em',boxShadow:'0 4px 20px rgba(76,76,255,.4)'}}>Iniciar Jogo</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function GameOver({winner,players,onRestart}){
+  const sorted=[...players].sort((a,b)=>b.position-a.position);
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
+      <div style={{background:'rgba(255,255,255,.07)',backdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,.15)',borderRadius:20,padding:40,maxWidth:560,width:'100%',boxShadow:'0 20px 60px rgba(0,0,0,.4)'}}>
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:'4rem',marginBottom:12}}>🏆</div>
+          <h1 style={{fontSize:'1.8rem',fontWeight:900,marginBottom:6}}>Parabéns, {winner.name}!</h1>
+          <p style={{color:'#b0b8ff',fontSize:'.93rem'}}>Você chegou à Casa Final!</p>
+        </div>
+        <div style={{background:'rgba(255,255,255,.08)',border:'1px solid rgba(255,255,255,.15)',borderRadius:14,padding:20,marginBottom:24,textAlign:'center'}}>
+          <div style={{fontSize:'.8rem',textTransform:'uppercase',letterSpacing:'.1em',color:'#c8d0ff',marginBottom:10}}>Reflexão Final</div>
+          <p style={{fontSize:'1.1rem',fontStyle:'italic',color:'#fff',lineHeight:1.5,marginBottom:14}}>"Você chegou até aqui por performance ou suas competências?"</p>
+          <p style={{fontSize:'.83rem',color:'#a0b0d8',lineHeight:1.6}}>Reflitam juntos: quais vantagens estruturais e privilégios contribuíram para cada trajetória no jogo — e como isso se reflete na vida real?</p>
+        </div>
+        <div style={{marginBottom:24}}>
+          <div style={{fontSize:'.78rem',textTransform:'uppercase',letterSpacing:'.1em',color:'#8898cc',marginBottom:12}}>Posições finais</div>
+          {sorted.map((p,i)=>(
+            <div key={p.id} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',borderRadius:10,marginBottom:6,background:p.id===winner.id?'rgba(255,215,0,.12)':'rgba(255,255,255,.04)',border:p.id===winner.id?'1px solid rgba(255,215,0,.25)':'1px solid transparent'}}>
+              <span style={{fontSize:'.83rem',fontWeight:700,color:'#8898cc',width:24}}>{i+1}º</span>
+              <div style={{width:14,height:14,borderRadius:'50%',background:p.color,border:'2px solid rgba(255,255,255,.3)'}}/>
+              <span style={{flex:1,fontWeight:600,fontSize:'.88rem'}}>{p.name}</span>
+              <span style={{fontSize:'.78rem',color:'#8898cc'}}>{p.position>=10?'Casa Final':'Casa '+p.position}</span>
+            </div>
+          ))}
+        </div>
+        <button onClick={onRestart} style={{width:'100%',background:'linear-gradient(135deg,#4c4cff,#7c7cff)',border:'none',color:'#fff',borderRadius:12,padding:14,fontSize:'1rem',fontWeight:700,cursor:'pointer',textTransform:'uppercase',letterSpacing:'.06em',boxShadow:'0 4px 20px rgba(76,76,255,.35)'}}>Jogar Novamente</button>
+      </div>
+    </div>
+  );
+}
+function App(){
+  const [phase,setPhase]=useState('setup');
+  const [players,setPlayers]=useState([]);
+  const [ci,setCi]=useState(0);
+  const [step,setStep]=useState(null);
+  const [eDeck,setEDeck]=useState([]);
+  const [curExtra,setCurExtra]=useState(null);
+  const [eRev,setERev]=useState(false);
+  const [curHouse,setCurHouse]=useState(null);
+  const [hFlip,setHFlip]=useState(false);
+  const [selAns,setSelAns]=useState(null);
+  const [winner,setWinner]=useState(null);
+  const [log,setLog]=useState([]);
+  function addLog(m){setLog(prev=>[...prev,m]);}
+  function showHouse(pls,idx){const card=HC[pls[idx].position-1];setCurHouse(card);setHFlip(false);setSelAns(null);setStep('house');}
+  function startGame(names){
+    const pls=names.map((name,i)=>({id:i,name,color:COLORS[i],position:1,pendingExtraCard:false}));
+    const deck=shuf([...EC]);
+    setPlayers(pls);setEDeck(deck);setCi(0);setLog([]);setWinner(null);setPhase('playing');
+    showHouse(pls,0);
+  }
+  function answerHouse(ans){setSelAns(ans);setHFlip(true);setStep('house-flipped');}
+  function applyHouse(){
+    const res=selAns==='sim'?curHouse.sim:curHouse.nao;
+    const p=players[ci];
+    const advanced=res.type==='avance';
+    const newPos=cl(res.type==='avance'?p.position+res.sp:res.type==='volte'?p.position-res.sp:p.position,1,10);
+    addLog(p.name+': Casa '+p.position+' → '+res.lb);
+    const upd=players.map((pl,i)=>i===ci?{...pl,position:newPos,pendingExtraCard:!advanced}:pl);
+    setPlayers(upd);
+    if(newPos>=10){setWinner(upd[ci]);setPhase('gameOver');return;}
+    const ni=(ci+1)%upd.length;
+    setCi(ni);
+    if(upd[ni].pendingExtraCard){setStep('extra-offer');}
+    else{showHouse(upd,ni);}
+  }
+  function acceptExtra(){
+    let deck=eDeck;if(deck.length===0){deck=shuf([...EC]);}
+    const [card,...rest]=deck;setEDeck(rest);setCurExtra(card);setERev(false);setStep('extra-shown');
+  }
+  function skipExtra(){
+    const upd=players.map((p,i)=>i===ci?{...p,pendingExtraCard:false}:p);
+    setPlayers(upd);showHouse(upd,ci);
+  }
+  function applyExtra(){
+    const p=players[ci];const res=curExtra.r;
+    const newPos=cl(res.type==='avance'?p.position+res.sp:res.type==='volte'?p.position-res.sp:p.position,1,10);
+    addLog(p.name+' (carta extra): '+curExtra.t+' → '+res.lb);
+    const upd=players.map((pl,i)=>i===ci?{...pl,position:newPos,pendingExtraCard:false}:pl);
+    setPlayers(upd);setCurExtra(null);
+    if(newPos>=10){setWinner(upd[ci]);setPhase('gameOver');return;}
+    showHouse(upd,ci);
+  }
+  if(phase==='setup') return <Setup onStart={startGame}/>;
+  if(phase==='gameOver') return <GameOver winner={winner} players={players} onRestart={()=>setPhase('setup')}/>;
+  const cur=players[ci];
+  return (
+    <div className="gl" style={{display:'grid',gridTemplateColumns:'1fr 360px',height:'100vh',overflow:'hidden'}}>
+      <div style={{padding:16,display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+        <Board players={players}/>
+      </div>
+      <div className="sb" style={{background:'rgba(0,0,0,.25)',borderLeft:'1px solid rgba(255,255,255,.08)',display:'flex',flexDirection:'column',overflowY:'auto',padding:14,gap:12}}>
+        <Panel players={players} ci={ci} log={log}/>
+        <div style={{background:'rgba(255,255,255,.07)',borderRadius:10,padding:'11px 14px',display:'flex',alignItems:'center',gap:10,borderLeft:'4px solid '+cur.color,flexShrink:0}}>
+          <div style={{width:10,height:10,borderRadius:'50%',background:cur.color,flexShrink:0}}/>
+          <span style={{fontWeight:700,fontSize:'.93rem',flex:1}}>Vez de {cur.name}</span>
+          <span style={{fontSize:'.76rem',color:'#b0b8ff',background:'rgba(255,255,255,.08)',borderRadius:6,padding:'2px 8px'}}>Casa {cur.position}</span>
+        </div>
+        {step==='extra-offer'&&(
+          <div style={{background:'rgba(255,215,0,.08)',border:'1px solid rgba(255,215,0,.25)',borderRadius:14,padding:18,textAlign:'center',flexShrink:0}}>
+            <div style={{fontSize:'2.5rem',marginBottom:8}}>⭐</div>
+            <h3 style={{fontSize:'1rem',marginBottom:8,color:'#ffd700'}}>Carta Extra Disponível!</h3>
+            <p style={{fontSize:'.83rem',color:'#c8d0ff',lineHeight:1.5,marginBottom:16}}>Você ficou parado na última rodada. Deseja sacar uma carta extra? Pode ser <strong>propulsora</strong> ou uma <strong>barreira</strong>!</p>
+            <div style={{display:'flex',gap:10,justifyContent:'center'}}>
+              <button onClick={acceptExtra} style={{background:'linear-gradient(135deg,#ffd700,#ffb300)',border:'none',color:'#1a1a00',padding:'10px 20px',borderRadius:10,fontWeight:700,fontSize:'.88rem',cursor:'pointer'}}>Sacar Carta</button>
+              <button onClick={skipExtra} style={{background:'rgba(255,255,255,.08)',border:'1px solid rgba(255,255,255,.15)',color:'rgba(255,255,255,.6)',padding:'10px 14px',borderRadius:10,fontSize:'.84rem',cursor:'pointer'}}>Pular</button>
+            </div>
+          </div>
+        )}
+        {step==='extra-shown'&&curExtra&&<ExtraCard card={curExtra} revealed={eRev} onReveal={()=>setERev(true)} onNext={applyExtra}/>}
+        {(step==='house'||step==='house-flipped')&&curHouse&&<HouseCard card={curHouse} flipped={hFlip} ans={selAns} onAns={answerHouse} onNext={applyHouse}/>}
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
